@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>استخراج لینک مستقیم سرراست</title>
+<style>
+:root {
+  --bg:#0b0d11; --card:#151922; --border:#2a3142; --text:#eef1f6;
+  --muted:#8b94a8; --accent:#8b5cf6; --ok:#34d399; --err:#f87171; --input:#0e1118;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:14px;max-width:920px;margin:0 auto}
+h1{font-size:1.25rem;margin-bottom:4px}
+.sub{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px}
+input,textarea{width:100%;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font-size:.92rem;direction:ltr;text-align:left}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:100px;font-family:ui-monospace,monospace;font-size:.78rem;resize:vertical}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:none;border-radius:10px;padding:12px 18px;font-size:.92rem;font-weight:600;cursor:pointer}
+.btn-main{background:var(--accent);color:#fff;flex:1;min-width:160px}
+.btn-main:disabled{opacity:.45;cursor:not-allowed}
+.btn-sec{background:#252b3a;color:var(--text)}
+.btn-ok{background:#059669;color:#fff}
+.status{margin-top:12px;font-size:.9rem;min-height:1.4em}
+.ok{color:var(--ok)}.err{color:var(--err)}.info{color:var(--muted)}
+.hint{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.5}
+.results-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.badge{background:#252b3a;padding:3px 12px;border-radius:999px;font-size:.82rem}
+#list{list-style:none;max-height:440px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;background:var(--input)}
+#list li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:.84rem}
+#list li:last-child{border-bottom:none}
+.num{min-width:40px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+#list a{color:#a78bfa;text-decoration:none;word-break:break-all;flex:1;direction:ltr;text-align:left}
+.copy-one{background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 8px;font-size:.72rem;border-radius:6px;flex-shrink:0}
+.hidden{display:none!important}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+
+<h1>استخراج لینک مستقیم سرراست</h1>
+<p class="sub">لینک را بده → دریافت HTML صفحه (مثل toolsina) → لینک مستقیم همه قسمت‌ها</p>
+
+<div class="card">
+  <label>لینک یکی از قسمت‌ها یا صفحهٔ داستان</label>
+  <input type="url" id="url" placeholder="https://sarrast.com/series/نام-داستان/..." value="">
+  <p class="hint">برنامه خودش کد منبع صفحه را از سرور می‌گیرد و لینک‌ها را استخراج می‌کند.</p>
+
+  <div class="btn-row">
+    <button class="btn-main" id="btnGo" onclick="go()">استخراج لینک‌های مستقیم</button>
+  </div>
+  <div class="status info" id="status">لینک را وارد کن و دکمه را بزن.</div>
+</div>
+
+<div class="card hidden" id="manualBox">
+  <label>پشتیبان — اگر دریافت خودکار کار نکرد، HTML را اینجا بچسبان</label>
+  <textarea id="htmlInput" placeholder="سورس HTML صفحه را پیست کن..."></textarea>
+  <div class="btn-row">
+    <button class="btn-main" onclick="fromManual()">استخراج از HTML</button>
+  </div>
+</div>
+
+<div class="card hidden" id="resultsBox">
+  <div class="results-head">
+    <h2 id="seriesLabel">لینک‌های مستقیم</h2>
+    <span class="badge" id="count">۰</span>
+  </div>
+  <ul id="list"></ul>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn-ok" onclick="copyAll()">کپی همه</button>
+    <button class="btn-sec" onclick="dlTxt()">TXT</button>
+    <button class="btn-sec" onclick="dlCsv()">CSV</button>
+  </div>
+  <div class="status" id="copyStatus"></div>
+</div>
+
+<details class="card">
+  <summary>فرمت‌های پشتیبانی‌شده</summary>
+  <div style="margin-top:8px;font-size:.82rem;color:var(--muted);line-height:1.7">
+    episode-12 · episode-65anal · episode-76-analsex · episode-154-LkPvR<br>
+    1-56zol · 110-cum · 178-juicy-pussy · لینک‌های ouo.io
+  </div>
+</details>
+
+<script>
+let lastLinks = [];
+let currentSlug = '';
+
+function setStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.innerHTML = msg;
+  el.className = 'status ' + (type || 'info');
+}
+
+function extractSlug(url) {
+  try {
+    const m = new URL(url).pathname.match(/\/series\/([a-z0-9\-]+)/i);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function extractSlugFromText(t) {
+  const m = t.match(/sarrast\.com\/series\/([a-z0-9\-]+)/i);
+  return m ? m[1] : null;
+}
+
+function isEpisodePath(path) {
+  const seg = (path || '').replace(/\/$/, '').split('/').pop();
+  if (/^episode-\d+/i.test(seg)) return true;
+  if (/^\d+-[a-z0-9]/i.test(seg)) return true;
+  return false;
+}
+
+function episodeNum(path) {
+  const seg = (path || '').replace(/\/$/, '').split('/').pop();
+  let m = seg.match(/^episode-(\d+)/i);
+  if (m) return parseInt(m[1], 10);
+  m = seg.match(/^(\d+)-/);
+  if (m) return parseInt(m[1], 10);
+  m = seg.match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 999999;
+}
+
+function normalizeUrl(url) {
+  try {
+    const u = new URL(url.replace(/&amp;/g, '&'));
+    let out = u.origin + u.pathname.replace(/\/$/, '');
+    const up = u.searchParams.get('u');
+    if (up) out += '?u=' + up;
+    return out;
+  } catch { return url; }
+}
+
+function parseAll(text, slug) {
+  const map = new Map();
+
+  function add(raw) {
+    if (!raw) return;
+    let url = String(raw).replace(/&amp;/g, '&').replace(/\\\//g, '/').trim();
+    if (url.startsWith('/series/')) url = 'https://sarrast.com' + url;
+    if (!url.includes('sarrast.com')) return;
+    if (slug && !url.toLowerCase().includes('/series/' + slug.toLowerCase() + '/')) return;
+
+    const m = url.match(/\/series\/[^\/]+\/([^?#\s"']+)/i);
+    if (!m) return;
+    const pathSeg = m[1];
+    if (!isEpisodePath(pathSeg)) return;
+    if (/^(rate|tab|preview|thumb)/i.test(pathSeg)) return;
+
+    const clean = normalizeUrl(url);
+    const num = episodeNum(pathSeg);
+    if (!map.has(num) || clean.length <= map.get(num).length) {
+      map.set(num, clean);
+    }
+  }
+
+  let m;
+  const ouoRe = /ouo\.io\/[^"'\\\s<>]*[?&]s=([^"'\\\s<>]+)/gi;
+  while ((m = ouoRe.exec(text)) !== null) {
+    let dest = m[1];
+    try { dest = decodeURIComponent(dest); } catch {}
+    if (dest.includes('sarrast.com')) add(dest.split('&')[0]);
+  }
+
+  const fullRe = /https?:\/\/sarrast\.com\/series\/[a-z0-9\-]+\/[a-z0-9][a-z0-9\-]*(?:\?u=\d+)?/gi;
+  while ((m = fullRe.exec(text)) !== null) add(m[0]);
+
+  const relRe = /(?:href\s*=\s*["']|path=%2Fseries%2F)(\/?series\/[a-z0-9\-]+\/[a-z0-9][a-z0-9\-]*)/gi;
+  while ((m = relRe.exec(text)) !== null) {
+    let p = m[1];
+    if (p.startsWith('series/')) p = '/' + p;
+    add('https://sarrast.com' + p);
+  }
+
+  const imgRe = /\/series\/([a-z0-9\-]+)\/([a-z0-9][a-z0-9\-]*)\/(?:thumb|preview)/gi;
+  while ((m = imgRe.exec(text)) !== null) {
+    if (!slug || m[1].toLowerCase() === slug.toLowerCase()) {
+      add('https://sarrast.com/series/' + m[1] + '/' + m[2]);
+    }
+  }
+
+  const escRe = /sarrast\.com\\\/series\\\/([a-z0-9\-]+)\\\/([a-z0-9][a-z0-9\-]*)/gi;
+  while ((m = escRe.exec(text)) !== null) {
+    add('https://sarrast.com/series/' + m[1] + '/' + m[2]);
+  }
+
+  return Array.from(map.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([num, url]) => ({ num, url }));
+}
+
+function render(links, slug) {
+  lastLinks = links;
+  currentSlug = slug || '';
+  const box = document.getElementById('resultsBox');
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+
+  if (!links.length) {
+    box.classList.add('hidden');
+    return false;
+  }
+
+  document.getElementById('seriesLabel').textContent = 'داستان: ' + slug;
+  document.getElementById('count').textContent = links.length + ' قسمت';
+
+  links.forEach(({ num, url }) => {
+    const li = document.createElement('li');
+    const safe = url.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    li.innerHTML =
+      '<span class="num">' + num + '</span>' +
+      '<a href="' + url + '" target="_blank" rel="noopener">' + url + '</a>' +
+      '<button class="copy-one" onclick="copyOne(\'' + safe + '\')">کپی</button>';
+    list.appendChild(li);
+  });
+
+  box.classList.remove('hidden');
+  return true;
+}
+
+/**
+ * دریافت HTML صفحه از سمت سرور — مثل toolsina
+ */
+async function fetchPageSource(url) {
+  // 1) API سایت toolsina
+  try {
+    setStatus('دریافت کد منبع صفحه (روش toolsina)... <span class="spinner"></span>', 'info');
+    const r = await fetch('https://toolsina.com/api/tools/source-code-downloader', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ text: url }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (r.ok) {
+      const data = await r.json();
+      if (data && data.ok && data.result && data.result.text && data.result.text.length > 400) {
+        return data.result.text;
+      }
+    }
+  } catch (e) {}
+
+  // 2) پشتیبان‌ها
+  const backups = [
+    {
+      name: 'allorigins',
+      run: async () => {
+        const r = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), { signal: AbortSignal.timeout(18000) });
+        if (!r.ok) throw new Error('fail');
+        return r.text();
+      }
+    },
+    {
+      name: 'corsproxy',
+      run: async () => {
+        const r = await fetch('https://corsproxy.io/?' + encodeURIComponent(url), { signal: AbortSignal.timeout(18000) });
+        if (!r.ok) throw new Error('fail');
+        return r.text();
+      }
+    },
+    {
+      name: 'codetabs',
+      run: async () => {
+        const r = await fetch('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), { signal: AbortSignal.timeout(18000) });
+        if (!r.ok) throw new Error('fail');
+        return r.text();
+      }
+    },
+    {
+      name: 'jina',
+      run: async () => {
+        const r = await fetch('https://r.jina.ai/' + url, { signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Error('fail');
+        return r.text();
+      }
+    }
+  ];
+
+  for (const b of backups) {
+    try {
+      setStatus('دریافت کد منبع (پشتیبان: ' + b.name + ')... <span class="spinner"></span>', 'info');
+      const text = await b.run();
+      if (text && text.length > 400) return text;
+    } catch (e) {}
+  }
+
+  throw new Error('دریافت کد منبع صفحه ممکن نشد');
+}
+
+async function go() {
+  const inputUrl = document.getElementById('url').value.trim();
+  if (!inputUrl) {
+    setStatus('لطفاً لینک را وارد کن.', 'err');
+    return;
+  }
+
+  const slug = extractSlug(inputUrl);
+  if (!slug) {
+    setStatus('لینک معتبر سرراست نیست. باید /series/نام-داستان داشته باشد.', 'err');
+    return;
+  }
+
+  const btn = document.getElementById('btnGo');
+  btn.disabled = true;
+  document.getElementById('resultsBox').classList.add('hidden');
+  document.getElementById('manualBox').classList.add('hidden');
+
+  try {
+    let links = [];
+    let html = '';
+
+    const path = new URL(inputUrl).pathname.replace(/\/$/, '');
+    const isEpisode = /\/series\/[^\/]+\/.+/.test(path);
+
+    if (isEpisode) {
+      html = await fetchPageSource(inputUrl);
+      links = parseAll(html, slug);
+    }
+
+    if (links.length < 8) {
+      setStatus('دریافت صفحه اصلی داستان... <span class="spinner"></span>', 'info');
+      try {
+        const seriesHtml = await fetchPageSource('https://sarrast.com/series/' + slug);
+        const more = parseAll(seriesHtml, slug);
+        const map = new Map(links.map(l => [l.num, l.url]));
+        more.forEach(l => map.set(l.num, l.url));
+        links = Array.from(map.entries()).sort((a, b) => a[0] - b[0]).map(([num, url]) => ({ num, url }));
+        if (!html) html = seriesHtml;
+      } catch (e) {
+        if (!links.length) throw e;
+      }
+    }
+
+    if (render(links, slug)) {
+      setStatus('موفق ✓ ' + links.length + ' لینک مستقیم پیدا شد.', 'ok');
+    } else {
+      setStatus('لینکی پیدا نشد. می‌توانی HTML را دستی وارد کنی.', 'err');
+      document.getElementById('manualBox').classList.remove('hidden');
+      if (html) document.getElementById('htmlInput').value = html.slice(0, 500000);
+    }
+  } catch (e) {
+    setStatus('دریافت خودکار ممکن نشد. HTML را دستی بچسبان.', 'err');
+    document.getElementById('manualBox').classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function fromManual() {
+  const html = document.getElementById('htmlInput').value;
+  if (!html || html.length < 80) {
+    setStatus('HTML خیلی کوتاه است.', 'err');
+    return;
+  }
+  let slug = extractSlug(document.getElementById('url').value.trim()) || extractSlugFromText(html);
+  if (!slug) {
+    setStatus('نام داستان پیدا نشد. لینک را هم وارد کن.', 'err');
+    return;
+  }
+  const links = parseAll(html, slug);
+  if (render(links, slug)) {
+    setStatus('موفق ✓ ' + links.length + ' لینک از HTML', 'ok');
+  } else {
+    setStatus('در این HTML لینک قسمتی پیدا نشد.', 'err');
+  }
+}
+
+function copyOne(url) {
+  navigator.clipboard.writeText(url).then(() => {
+    document.getElementById('copyStatus').textContent = 'کپی شد';
+    document.getElementById('copyStatus').className = 'status ok';
+  }).catch(() => fallback(url));
+}
+
+function copyAll() {
+  if (!lastLinks.length) return;
+  const t = lastLinks.map(l => l.url).join('\n');
+  navigator.clipboard.writeText(t).then(() => {
+    document.getElementById('copyStatus').textContent = lastLinks.length + ' لینک کپی شد';
+    document.getElementById('copyStatus').className = 'status ok';
+  }).catch(() => fallback(t));
+}
+
+function fallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    document.getElementById('copyStatus').textContent = 'کپی شد';
+    document.getElementById('copyStatus').className = 'status ok';
+  } catch {
+    document.getElementById('copyStatus').textContent = 'کپی نشد';
+    document.getElementById('copyStatus').className = 'status err';
+  }
+  document.body.removeChild(ta);
+}
+
+function dlTxt() {
+  if (!lastLinks.length) return;
+  const t = lastLinks.map(l => l.num + '\t' + l.url).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' }));
+  a.download = (currentSlug || 'sarrast') + '-episodes.txt';
+  a.click();
+}
+
+function dlCsv() {
+  if (!lastLinks.length) return;
+  const rows = ['episode,url', ...lastLinks.map(l => l.num + ',"' + l.url + '"')];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = (currentSlug || 'sarrast') + '-episodes.csv';
+  a.click();
+}
+
+document.getElementById('url').addEventListener('keydown', e => {
+  if (e.key === 'Enter') go();
+});
+</script>
+</body>
+</html>
